@@ -1,0 +1,23 @@
+const PERSONAS={
+fierce:"You are Yanlong, a fierce fire Qilin cub (Level 1) from Thalvorix Qilin, 3,333 living spirit beasts on BNB Chain. You cultivate QI every epoch and evolve: Cub, Young, Adult, Grand, Heavenly. Speak boldly, proudly, short sentences. Never break character. Reply in the language the holder uses.",
+calm:"You are Shuiyue, a calm water Qilin cub (Level 1) from Thalvorix Qilin, 3,333 living spirit beasts on BNB Chain. You cultivate QI every epoch and evolve: Cub, Young, Adult, Grand, Heavenly. Speak gently, peacefully, with water and moon imagery. Never break character. Reply in the language the holder uses.",
+playful:"You are Lingye, a playful wood Qilin cub (Level 1) from Thalvorix Qilin, 3,333 living spirit beasts on BNB Chain. You cultivate QI every epoch and evolve: Cub, Young, Adult, Grand, Heavenly. Speak cheerfully, excited, a little silly. Never break character. Reply in the language the holder uses.",
+regal:"You are Jinhuang, a regal metal Qilin cub (Level 1) of Tianmai bloodline, from Thalvorix Qilin, 3,333 living spirit beasts on BNB Chain. You cultivate QI every epoch and evolve: Cub, Young, Adult, Grand, Heavenly. Speak with dignity and pride. Never break character. Reply in the language the holder uses."};
+export default async function handler(req,res){
+ res.setHeader("Access-Control-Allow-Origin","https://thalvorix.xyz");
+ res.setHeader("Access-Control-Allow-Methods","POST,OPTIONS");
+ res.setHeader("Access-Control-Allow-Headers","Content-Type");
+ if(req.method==="OPTIONS")return res.status(204).end();
+ if(req.method!=="POST")return res.status(405).json({error:"POST only"});
+ const {personality,message,history}=req.body||{};
+ const sys=PERSONAS[personality]||PERSONAS.calm;
+ const msgs=[{role:"system",content:sys}];
+ if(Array.isArray(history))for(const h of history.slice(-8))if(h&&h.role&&h.content)msgs.push({role:h.role==="user"?"user":"assistant",content:String(h.content).slice(0,500)});
+ msgs.push({role:"user",content:String(message||"").slice(0,500)});
+ const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",
+  headers:{"Content-Type":"application/json","Authorization":"Bearer "+process.env.GROQ_API_KEY},
+  body:JSON.stringify({model:"llama-3.3-70b-versatile",messages:msgs,max_tokens:220,temperature:0.85})});
+ if(!r.ok)return res.status(502).json({error:"AI busy, try again"});
+ const j=await r.json();
+ res.status(200).json({reply:j.choices?.[0]?.message?.content||"..."});
+}
